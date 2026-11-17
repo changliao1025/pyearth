@@ -32,6 +32,9 @@ SUPPORTED_RASTER_FORMATS: Dict[str, str] = {
     ".bip": "EHdr",
     ".rst": "RST",
     ".grd": "GRD",
+    ".dat": "ENVI",
+    ".bin": "ENVI",
+    ".envi": "ENVI",
 }
 
 __all__ = [

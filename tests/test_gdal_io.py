@@ -10,6 +10,8 @@ import pytest
 from osgeo import gdal, ogr, osr
 
 from pyearth.gis.gdal.read import (
+    MultiBandRasterDataset,
+    RasterDataset,
     gdal_get_raster_extent,
     gdal_get_raster_spatial_reference,
     gdal_get_raster_spatial_reference_wkt,
@@ -21,6 +23,8 @@ from pyearth.gis.gdal.read import (
     gdal_read_envi_file_multiple_band,
     gdal_read_geotiff_file,
     gdal_read_geotiff_file_multiple_band,
+    gdal_read_raster_file,
+    gdal_read_raster_file_multiple_band,
     gdal_read_vector_file,
 )
 from pyearth.gis.gdal.write import (
@@ -30,6 +34,8 @@ from pyearth.gis.gdal.write import (
     gdal_write_envi_file_multiple_band,
     gdal_write_geotiff_file,
     gdal_write_geotiff_file_multiple_band,
+    gdal_write_raster_file,
+    gdal_write_raster_file_multiple_band,
     gdal_write_wkt_to_vector_file,
 )
 
@@ -184,6 +190,152 @@ class TestGDALRasterIO:
         assert result["data"].shape == (4, 4)
         assert result["data"][0, 0] == 1.0
         assert result["missing_value"] == -9999.0
+
+    def test_general_raster_io_single_band(self, temp_dir):
+        out_tif = temp_dir / "general_single.tif"
+        data = np.arange(16, dtype=np.float32).reshape((4, 4))
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(4326)
+
+        filepath, gt, proj = gdal_write_raster_file(
+            filename=out_tif,
+            data=data,
+            pixel_width=0.25,
+            pixel_height=-0.25,
+            origin_x=10.0,
+            origin_y=50.0,
+            missing_value=-9999.0,
+            projection=srs,
+        )
+        assert out_tif.exists()
+        assert Path(filepath).exists()
+
+        # Read back using general raster reader
+        ds = gdal_read_raster_file(out_tif)
+        assert isinstance(ds, RasterDataset)
+        np.testing.assert_allclose(ds.data, data)
+        assert ds.pixel_width == 0.25
+        assert ds.pixel_height == -0.25
+        assert ds.origin_x == 10.0
+        assert ds.origin_y == 50.0
+        assert ds.nrow == 4
+        assert ds.ncolumn == 4
+        assert ds.nband == 1
+        assert ds.missing_value == -9999.0
+
+        # Test dictionary-style access
+        assert ds["pixelWidth"] == 0.25
+        assert ds["pixelHeight"] == -0.25
+        assert ds["originX"] == 10.0
+        assert ds["originY"] == 50.0
+        assert ds["missingValue"] == -9999.0
+        np.testing.assert_allclose(ds["dataOut"], data)
+
+        # Test tuple unpacking
+        (
+            u_data,
+            u_pw,
+            u_ox,
+            u_oy,
+            u_nrow,
+            u_ncol,
+            u_missing,
+            u_gt,
+            u_proj,
+        ) = ds
+        np.testing.assert_allclose(u_data, data)
+        assert u_pw == 0.25
+        assert u_ox == 10.0
+        assert u_oy == 50.0
+        assert u_nrow == 4
+        assert u_ncol == 4
+        assert u_missing == -9999.0
+
+        # Test metadata_only mode
+        meta = gdal_read_raster_file(out_tif, metadata_only=True)
+        assert meta.data is None
+        assert meta.pixel_width == 0.25
+        assert meta.nrow == 4
+        assert meta.ncolumn == 4
+
+    def test_general_raster_io_multi_band(self, temp_dir):
+        out_tif = temp_dir / "general_multi.tif"
+        data = np.stack(
+            [
+                np.ones((5, 5), dtype=np.int32) * 10,
+                np.ones((5, 5), dtype=np.int32) * 20,
+            ],
+            axis=0,
+        )
+
+        gdal_write_raster_file_multiple_band(
+            filename=out_tif,
+            data=data,
+            pixel_width=1.0,
+            pixel_height=-1.0,
+            origin_x=0.0,
+            origin_y=0.0,
+        )
+        assert out_tif.exists()
+
+        ds = gdal_read_raster_file(out_tif)
+        assert isinstance(ds, MultiBandRasterDataset)
+        assert ds.nband == 2
+        assert ds.data.shape == (2, 5, 5)
+        np.testing.assert_array_equal(ds.data, data)
+
+        # Read specific band
+        ds_b2 = gdal_read_raster_file(out_tif, band=2)
+        assert isinstance(ds_b2, RasterDataset)
+        assert ds_b2.data.shape == (5, 5)
+        np.testing.assert_array_equal(ds_b2.data, data[1])
+
+        # Test unpacking MultiBandRasterDataset as 10-tuple
+        (
+            u_data,
+            u_pw,
+            u_ox,
+            u_oy,
+            u_nband,
+            u_nrow,
+            u_ncol,
+            u_missing,
+            u_gt,
+            u_proj,
+        ) = ds
+        assert u_nband == 2
+        assert u_nrow == 5
+        assert u_ncol == 5
+
+    def test_general_raster_io_envi_and_png(self, temp_dir):
+        # Write ENVI using general raster writer
+        envi_path = temp_dir / "test_general.dat"
+        data_envi = np.arange(9, dtype=np.float32).reshape((3, 3))
+        gdal_write_raster_file(
+            filename=envi_path,
+            data=data_envi,
+            pixel_width=2.0,
+            origin_x=100.0,
+            origin_y=200.0,
+        )
+        assert envi_path.exists()
+        res_envi = gdal_read_raster_file(envi_path)
+        np.testing.assert_allclose(res_envi.data, data_envi)
+        assert res_envi.origin_x == 100.0
+
+        # Write PNG using general raster writer (CreateCopy driver)
+        png_path = temp_dir / "test_general.png"
+        data_png = np.arange(16, dtype=np.uint8).reshape((4, 4))
+        gdal_write_raster_file(
+            filename=png_path,
+            data=data_png,
+            pixel_width=1.0,
+            origin_x=0.0,
+            origin_y=0.0,
+        )
+        assert png_path.exists()
+        res_png = gdal_read_raster_file(png_path)
+        np.testing.assert_array_equal(res_png.data, data_png)
 
 
 class TestGDALVectorIO:

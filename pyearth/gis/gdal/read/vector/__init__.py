@@ -11,10 +11,12 @@ from pyearth.gis.gdal.read.vector.gdal_get_vector_spatial_reference import (
     gdal_get_vector_spatial_reference_wkt,
 )
 from pyearth.gis.gdal.read.vector.gdal_read_vector_file import (
+    VectorDataset,
     gdal_read_vector_file,
 )
 
 __all__ = [
+    "VectorDataset",
     "gdal_read_vector_file",
     "gdal_get_vector_extent",
     "gdal_get_vector_boundary",
