@@ -70,7 +70,6 @@ from datetime import datetime
 from typing import Optional
 
 from osgeo import gdal, ogr, osr
-from rtree.index import Index as RTreeindex
 
 from pyearth.gis.gdal.gdal_vector_format_support import (
     get_vector_driver_from_extension,
@@ -313,6 +312,13 @@ def intersect_polyline_with_polygon_files(
 
         # Build spatial index for base polyline features
         logger.info("Building spatial index for polyline features...")
+        try:
+            from rtree.index import Index as RTreeindex
+        except ImportError as e:
+            raise ImportError(
+                "The 'rtree' package is required for spatial indexing in intersect_polyline_with_polygon_file. "
+                "Install it with: conda install -c conda-forge rtree"
+            ) from e
         index_base = RTreeindex()
 
         base_features = {}  # Cache base features

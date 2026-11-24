@@ -5,7 +5,6 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 from osgeo import gdal, ogr, osr
-from rtree.index import Index as RTreeindex
 
 from pyearth.gis.gdal.gdal_vector_format_support import (
     get_vector_driver_from_filename,
@@ -18,7 +17,7 @@ from pyearth.system.filename import get_extension_from_path
 
 def create_spatial_index(
     geometries: List[Optional[Any]], verbose: bool = False
-) -> Tuple[RTreeindex, Dict[int, Tuple[float, float, float, float]]]:
+) -> Tuple[Any, Dict[int, Tuple[float, float, float, float]]]:
     """
     Create a spatial index for geometries to speed up intersection queries.
 
@@ -44,6 +43,13 @@ def create_spatial_index(
     RTree provides O(log n) query performance.
     """
     # Setup spatial indexing (rtree only)
+    try:
+        from rtree.index import Index as RTreeindex
+    except ImportError as e:
+        raise ImportError(
+            "The 'rtree' package is required for spatial indexing in create_spatial_index. "
+            "Install it with: conda install -c conda-forge rtree"
+        ) from e
     spatial_index = RTreeindex()
     geometry_map = {}
 

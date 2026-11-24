@@ -9,7 +9,6 @@ from datetime import datetime
 from typing import Dict, Optional, Tuple, Union
 
 from osgeo import ogr, osr
-from rtree.index import Index as RTreeindex
 
 from pyearth.gis.gdal.gdal_vector_format_support import (
     get_vector_driver_from_extension,
@@ -167,6 +166,13 @@ def difference_polyline_with_polygon_file(
 
         # Build spatial index for base features
         logger.info("Building spatial index for base features...")
+        try:
+            from rtree.index import Index as RTreeindex
+        except ImportError as e:
+            raise ImportError(
+                "The 'rtree' package is required for spatial indexing in difference_polyline_with_polygon_file. "
+                "Install it with: conda install -c conda-forge rtree"
+            ) from e
         index_base = RTreeindex()
 
         base_features = {}  # Cache base features to avoid repeated queries
