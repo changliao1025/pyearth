@@ -66,19 +66,17 @@ Reading Raster Data
 Read Functions
 --------------
 
-* **gdal_read_geotiff_file** - Read single-band GeoTIFF raster file
-* **gdal_read_geotiff_file_multiple_band** - Read multi-band GeoTIFF file
-* **gdal_read_envi_file** - Read single-band ENVI format raster
-* **gdal_read_envi_file_multiple_band** - Read multi-band ENVI raster
-* **gdal_read_ascii_file** - Read ArcGIS ASCII/AAIGrid raster file
+* **gdal_read_raster_file** - Read single-band or multi-band raster file
+* **gdal_read_raster_file_multiple_band** - Read multi-band raster file
 
 .. code-block:: python
 
-   from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
+   from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
 
-   # Read GeoTIFF file
-   data, geotransform, projection, nrows, ncols, nodata, extent, wkt = \
-       gdal_read_geotiff_file('input.tif')
+   # Read raster file
+   dataset = gdal_read_raster_file('input.tif')
+   data = dataset.data
+   geotransform = dataset.geotransform
 
 Metadata Extraction
 -------------------
@@ -108,22 +106,20 @@ Writing Raster Data
 Write Functions
 ---------------
 
-* **gdal_write_geotiff_file** - Write single-band GeoTIFF file
-* **gdal_write_geotiff_file_multiple_band** - Write multi-band GeoTIFF file
-* **gdal_write_envi_file** - Write single-band ENVI format file
-* **gdal_write_envi_file_multiple_band** - Write multi-band ENVI file
+* **gdal_write_raster_file** - Write single-band or multi-band raster file
+* **gdal_write_raster_file_multiple_band** - Write multi-band raster file
 
 .. code-block:: python
 
-   from pyearth.gis.gdal.write.raster.gdal_write_geotiff_file import gdal_write_geotiff_file
+   from pyearth.gis.gdal.write.raster.gdal_write_raster_file import gdal_write_raster_file
 
-   # Write GeoTIFF file
-   gdal_write_geotiff_file(
+   # Write raster file
+   gdal_write_raster_file(
        'output.tif',
        data_array,
-       geotransform,
-       projection_wkt,
-       data_type=gdal.GDT_Float32
+       geotransform=geotransform,
+       projection=projection_wkt,
+       datatype=gdal.GDT_Float32
    )
 
 Writing Vector Data
@@ -336,13 +332,13 @@ Example 1: Read and Reproject Raster
 
 .. code-block:: python
 
-   from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
-   from pyearth.gis.gdal.write.raster.gdal_write_geotiff_file import gdal_write_geotiff_file
+   from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
+   from pyearth.gis.gdal.write.raster.gdal_write_raster_file import gdal_write_raster_file
    from pyearth.toolbox.management.raster.reproject import reproject_raster
 
    # Read raster
-   data, geotransform, projection, nrows, ncols, nodata, extent, wkt = \
-       gdal_read_geotiff_file('input.tif')
+   dataset = gdal_read_raster_file('input.tif')
+   data = dataset.data
 
    # Reproject to different coordinate system
    reproject_raster('input.tif', 'output_reprojected.tif', 'EPSG:32610')

@@ -5,8 +5,8 @@ from osgeo import gdal
 from scipy.ndimage import binary_dilation
 
 from pyearth.gis.gdal.gdal_raster_format_support import get_raster_driver_from_filename
-from pyearth.gis.gdal.write.raster.gdal_write_geotiff_file import (
-    gdal_write_geotiff_file,
+from pyearth.gis.gdal.write.raster.gdal_write_raster_file import (
+    gdal_write_raster_file,
 )
 
 
@@ -56,7 +56,7 @@ def create_raster_buffer_zone(sFilename_in, sFilename_out, target_value, buffer_
     # Create a new raster file to save the buffer zone
     if os.path.exists(sFilename_out):
         os.remove(sFilename_out)
-    gdal_write_geotiff_file(
+    gdal_write_raster_file(
         sFilename_out,
         raster_data,
         geo_transform[1],
@@ -286,7 +286,7 @@ def fix_raster_antimeridian_issue(
     # Create a new raster file to save the modified data
     if os.path.exists(sFilename_out):
         os.remove(sFilename_out)
-    gdal_write_geotiff_file(
+    gdal_write_raster_file(
         sFilename_out,
         raster_data,
         geo_transform[1],

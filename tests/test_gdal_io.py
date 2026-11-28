@@ -18,11 +18,6 @@ from pyearth.gis.gdal.read import (
     gdal_get_vector_boundary,
     gdal_get_vector_extent,
     gdal_get_vector_spatial_reference,
-    gdal_read_ascii_file,
-    gdal_read_envi_file,
-    gdal_read_envi_file_multiple_band,
-    gdal_read_geotiff_file,
-    gdal_read_geotiff_file_multiple_band,
     gdal_read_raster_file,
     gdal_read_raster_file_multiple_band,
     gdal_read_vector_file,
@@ -30,10 +25,6 @@ from pyearth.gis.gdal.read import (
 from pyearth.gis.gdal.write import (
     export_point_as_polygon_file,
     export_point_to_vector_file,
-    gdal_write_envi_file,
-    gdal_write_envi_file_multiple_band,
-    gdal_write_geotiff_file,
-    gdal_write_geotiff_file_multiple_band,
     gdal_write_raster_file,
     gdal_write_raster_file_multiple_band,
     gdal_write_wkt_to_vector_file,
@@ -68,7 +59,7 @@ class TestGDALRasterIO:
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(4326)
 
-        gdal_write_geotiff_file(
+        gdal_write_raster_file(
             filename=out_tif,
             data=data,
             pixel_width=0.1,
@@ -81,7 +72,7 @@ class TestGDALRasterIO:
 
         assert out_tif.exists()
 
-        result = gdal_read_geotiff_file(out_tif)
+        result = gdal_read_raster_file(out_tif)
         read_data = result["data"]
         geotransform = result["geotransform"]
         missing_val = result["missing_value"]
@@ -120,7 +111,7 @@ class TestGDALRasterIO:
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(3857)
 
-        gdal_write_geotiff_file_multiple_band(
+        gdal_write_raster_file_multiple_band(
             filename=out_tif,
             data=data,
             pixel_width=10.0,
@@ -132,7 +123,7 @@ class TestGDALRasterIO:
 
         assert out_tif.exists()
 
-        result = gdal_read_geotiff_file_multiple_band(out_tif)
+        result = gdal_read_raster_file_multiple_band(out_tif)
         read_data = result["data"]
         assert read_data.shape == (3, 10, 10)
         np.testing.assert_array_equal(read_data, data)
@@ -141,32 +132,32 @@ class TestGDALRasterIO:
         out_bin = temp_dir / "test_envi.dat"
         data = np.arange(25, dtype=np.float32).reshape((5, 5))
 
-        gdal_write_envi_file(
+        gdal_write_raster_file(
             filename=out_bin,
             data=data,
             pixel_width=1.0,
-            pixel_height=1.0,
+            pixel_height=-1.0,
             origin_x=10.0,
             origin_y=20.0,
             missing_value=-999.0,
         )
 
-        result = gdal_read_envi_file(out_bin)
+        result = gdal_read_raster_file(out_bin)
         np.testing.assert_allclose(result["data"], data)
 
         # Multi-band ENVI
         out_multi_bin = temp_dir / "test_envi_multi.dat"
         data_multi = np.ones((2, 5, 5), dtype=np.float32) * 5.0
-        gdal_write_envi_file_multiple_band(
+        gdal_write_raster_file_multiple_band(
             filename=out_multi_bin,
             data=data_multi,
             pixel_width=1.0,
-            pixel_height=1.0,
+            pixel_height=-1.0,
             origin_x=10.0,
             origin_y=20.0,
         )
 
-        result_multi = gdal_read_envi_file_multiple_band(out_multi_bin)
+        result_multi = gdal_read_raster_file_multiple_band(out_multi_bin)
         assert result_multi["data"].shape == (2, 5, 5)
         np.testing.assert_allclose(result_multi["data"], data_multi)
 
@@ -186,7 +177,7 @@ class TestGDALRasterIO:
         )
         asc_path.write_text(content)
 
-        result = gdal_read_ascii_file(asc_path)
+        result = gdal_read_raster_file(asc_path)
         assert result["data"].shape == (4, 4)
         assert result["data"][0, 0] == 1.0
         assert result["missing_value"] == -9999.0

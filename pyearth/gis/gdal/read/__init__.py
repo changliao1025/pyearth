@@ -6,11 +6,6 @@ from pyearth.gis.gdal.read.raster import (
     gdal_get_raster_extent,
     gdal_get_raster_spatial_reference,
     gdal_get_raster_spatial_reference_wkt,
-    gdal_read_ascii_file,
-    gdal_read_envi_file,
-    gdal_read_envi_file_multiple_band,
-    gdal_read_geotiff_file,
-    gdal_read_geotiff_file_multiple_band,
     gdal_read_raster_file,
     gdal_read_raster_file_multiple_band,
 )
@@ -24,17 +19,11 @@ from pyearth.gis.gdal.read.vector import (
 )
 
 __all__ = [
-    # General raster readers and containers
+    # Raster readers and containers
     "RasterDataset",
     "MultiBandRasterDataset",
     "gdal_read_raster_file",
     "gdal_read_raster_file_multiple_band",
-    # Specific raster readers
-    "gdal_read_geotiff_file",
-    "gdal_read_geotiff_file_multiple_band",
-    "gdal_read_envi_file",
-    "gdal_read_envi_file_multiple_band",
-    "gdal_read_ascii_file",
     "gdal_get_raster_extent",
     "gdal_get_raster_spatial_reference",
     "gdal_get_raster_spatial_reference_wkt",
