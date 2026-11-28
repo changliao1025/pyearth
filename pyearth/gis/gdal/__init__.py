@@ -33,6 +33,9 @@ from pyearth.gis.gdal.gdal_vector_format_support import (
     print_supported_vector_formats,
 )
 from pyearth.gis.gdal.read import (
+    MultiBandRasterDataset,
+    RasterDataset,
+    VectorDataset,
     gdal_get_raster_extent,
     gdal_get_raster_spatial_reference,
     gdal_get_raster_spatial_reference_wkt,
@@ -45,6 +48,8 @@ from pyearth.gis.gdal.read import (
     gdal_read_envi_file_multiple_band,
     gdal_read_geotiff_file,
     gdal_read_geotiff_file_multiple_band,
+    gdal_read_raster_file,
+    gdal_read_raster_file_multiple_band,
     gdal_read_vector_file,
 )
 from pyearth.gis.gdal.write import (
@@ -54,6 +59,8 @@ from pyearth.gis.gdal.write import (
     gdal_write_envi_file_multiple_band,
     gdal_write_geotiff_file,
     gdal_write_geotiff_file_multiple_band,
+    gdal_write_raster_file,
+    gdal_write_raster_file_multiple_band,
     gdal_write_wkt_to_vector_file,
 )
 
@@ -89,6 +96,10 @@ __all__ = [
     "numpy_dtype_to_gdal",
     "numpy_to_gdal_type",
     # Raster readers
+    "RasterDataset",
+    "MultiBandRasterDataset",
+    "gdal_read_raster_file",
+    "gdal_read_raster_file_multiple_band",
     "gdal_read_geotiff_file",
     "gdal_read_geotiff_file_multiple_band",
     "gdal_read_envi_file",
@@ -98,12 +109,15 @@ __all__ = [
     "gdal_get_raster_spatial_reference",
     "gdal_get_raster_spatial_reference_wkt",
     # Vector readers
+    "VectorDataset",
     "gdal_read_vector_file",
     "gdal_get_vector_extent",
     "gdal_get_vector_boundary",
     "gdal_get_vector_spatial_reference",
     "gdal_get_vector_spatial_reference_wkt",
     # Raster writers
+    "gdal_write_raster_file",
+    "gdal_write_raster_file_multiple_band",
     "gdal_write_geotiff_file",
     "gdal_write_geotiff_file_multiple_band",
     "gdal_write_envi_file",

@@ -4,12 +4,23 @@ from datetime import datetime
 
 import numpy as np
 from osgeo import ogr, osr
-from rtree.index import Index as RTreeindex
 
 from pyearth.gis.geometry.calculate_polygon_area import calculate_polygon_area
 from pyearth.gis.location.get_geometry_coordinates import get_geometry_coordinates
 
 osr.UseExceptions()
+
+
+def _get_rtree_index():
+    try:
+        from rtree.index import Index
+
+        return Index
+    except ImportError as e:
+        raise ImportError(
+            "The 'rtree' package is required for spatial indexing. "
+            "Install it with: conda install -c conda-forge rtree"
+        ) from e
 
 
 # these functions assume that the input vector files have an attribute called 'id'
@@ -124,7 +135,7 @@ def polygon_difference_rtree(
     # find the number of geometries in the base file
     pLayer_base = pDataset_base.GetLayer()
     interleaved = True
-    index_base = RTreeindex()
+    index_base = _get_rtree_index()()
     aData_base = list()
     lID = 0
     for pFeature_base in pLayer_base:
@@ -229,7 +240,7 @@ def polygon_difference_cython(
     pDataset_base = pDriver_geojson.Open(sFilename_base, 0)
     # find the number of geometries in the base file
     pLayer_base = pDataset_base.GetLayer()
-    index_base = RTreeindex()
+    index_base = _get_rtree_index()()
     aData_base = list()
     lID = 0
     for pFeature_base in pLayer_base:
@@ -540,7 +551,7 @@ def polygon_difference_cython_channel(
     pDataset_base = pDriver_geojson.Open(sFilename_base, 0)
     # find the number of geometries in the base file
     pLayer_base = pDataset_base.GetLayer()
-    index_base = RTreeindex()
+    index_base = _get_rtree_index()()
     aData_base = list()
     lID = 0
     nFeature_base = pLayer_base.GetFeatureCount()
