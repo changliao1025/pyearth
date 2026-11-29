@@ -12,7 +12,7 @@ from osgeo import gdal, ogr, osr
 
 from pyearth.gis.gdal.gdal_vector_format_support import get_vector_format_from_filename
 from pyearth.gis.gdal.read.raster.gdal_get_raster_extent import gdal_get_raster_extent
-from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
+from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
 from pyearth.toolbox.management.vector.merge_features import merge_features
 
 # Configure logging
@@ -99,7 +99,7 @@ def clip_raster_by_polygon_file(
 
         # Read raster data and metadata
         logger.info("Reading raster metadata...")
-        dummy = gdal_read_geotiff_file(sFilename_raster_in)
+        dummy = gdal_read_raster_file(sFilename_raster_in)
         aData = dummy["dataOut"]
         eType = dummy["dataType"]
         dPixelWidth = dummy["pixelWidth"]

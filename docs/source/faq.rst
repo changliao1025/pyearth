@@ -163,11 +163,10 @@ Performance and Optimization
 
     .. code-block:: python
 
-       from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
+       from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
 
        # Read only metadata
-       data, geotransform, projection, nrows, ncols, nodata, extent, wkt = \
-           gdal_read_geotiff_file('large_file.tif', iFlag_metadata_only=1)
+       meta = gdal_read_raster_file('large_file.tif', metadata_only=True)
 
 Common Errors
 =============
@@ -180,10 +179,10 @@ Common Errors
     .. code-block:: python
 
        # Correct
-       from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
+       from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
 
        # Incorrect
-       from pyearth import gdal_read_geotiff_file
+       from pyearth import gdal_read_raster_file
 
 14. Geometry operations return None or unexpected results
 ----------------------------------------------------------

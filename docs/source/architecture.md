@@ -1,6 +1,6 @@
 # PyEarth Architecture Reference
 
-`pyearth` (v0.2.5) is a lightweight Python package for Earth science and geospatial computation developed by Dr. Chang Liao (Pacific Northwest National Laboratory / E3SM project).
+`pyearth` (v0.2.6) is a lightweight Python package for Earth science and geospatial computation developed by Dr. Chang Liao (Pacific Northwest National Laboratory / E3SM project).
 
 It serves as the foundational spatial computing and geoprocessing engine within the **PyEarthSuite** ecosystem, deliberately decoupled from visualization packages (`pyearthviz`, `pyearthviz3d`) and graph topology packages (`pyearthriver`).
 
@@ -34,7 +34,7 @@ PyEarth synthesizes two primary software paradigms:
 ```mermaid
 flowchart TD
     subgraph Core ["pyearth (Root)"]
-        Init["__version__ = '0.2.5'"]
+        Init["__version__ = '0.2.6'"]
     end
 
     subgraph System ["pyearth.system"]
@@ -119,10 +119,9 @@ Core spatial engine, GDAL/OGR wrappers, geodetic algorithms, and boundary handle
   - `gdal_validate_polygon_file.py`: Inspects vector polygons for OGC validity.
   - `gdal_to_numpy_datatype.py`: Bidirectional type mapper between GDAL data type codes (`GDT_Byte`, `GDT_Float32`, etc.) and NumPy dtypes (`np.uint8`, `np.float32`).
 - **Raster I/O (`gdal.read.raster` / `gdal.write.raster`)**:
-  - `gdal_read_geotiff_file.py` / `gdal_read_envi_file.py`: Reads raster matrices (single and multi-band) along with spatial extents, geotransforms, and projections.
-  - `gdal_read_ascii_file.py`: Reads ESRI ASCII Grid formats.
+  - `gdal_read_raster_file.py`: Reads raster matrices (single and multi-band) along with spatial extents, geotransforms, and projections across all GDAL-supported formats (GeoTIFF, ENVI, AAIGrid, NetCDF, PNG, etc.).
   - `gdal_get_raster_extent.py` / `gdal_get_raster_spatial_reference.py`: Extent and projection header extractors.
-  - `gdal_write_geotiff_file.py` / `gdal_write_envi_file.py`: Serializes NumPy arrays to GeoTIFF and ENVI datasets with spatial geotransforms.
+  - `gdal_write_raster_file.py`: Serializes NumPy arrays to any GDAL raster format with spatial geotransforms.
 - **Vector I/O (`gdal.read.vector` / `gdal.write.vector`)**:
   - `gdal_read_vector_file.py`: Opens vector layers and extracts geometries and attributes.
   - `gdal_get_vector_extent.py` / `gdal_get_vector_boundary.py`: Bounding envelope and polygon boundary extraction.

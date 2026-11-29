@@ -64,28 +64,19 @@ Raster I/O
 .. code-block:: python
 
    # Reading rasters
-   from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import (
-       gdal_read_geotiff_file,
-       gdal_read_geotiff_file_multiple_band,
+   from pyearth.gis.gdal.read.raster.gdal_read_raster_file import (
+       gdal_read_raster_file,
+       gdal_read_raster_file_multiple_band,
    )
-   from pyearth.gis.gdal.read.raster.gdal_read_envi_file import (
-       gdal_read_envi_file,
-       gdal_read_envi_file_multiple_band,
-   )
-   from pyearth.gis.gdal.read.raster.gdal_read_ascii_file import gdal_read_ascii_file
    from pyearth.gis.gdal.read.raster.gdal_get_raster_extent import gdal_get_raster_extent
    from pyearth.gis.gdal.read.raster.gdal_get_raster_spatial_reference import (
        gdal_get_raster_spatial_reference_wkt,
    )
 
    # Writing rasters
-   from pyearth.gis.gdal.write.raster.gdal_write_geotiff_file import (
-       gdal_write_geotiff_file,
-       gdal_write_geotiff_file_multiple_band,
-   )
-   from pyearth.gis.gdal.write.raster.gdal_write_envi_file import (
-       gdal_write_envi_file,
-       gdal_write_envi_file_multiple_band,
+   from pyearth.gis.gdal.write.raster.gdal_write_raster_file import (
+       gdal_write_raster_file,
+       gdal_write_raster_file_multiple_band,
    )
 
 Vector I/O
@@ -475,14 +466,15 @@ Working with Rasters
 
 .. code-block:: python
 
-   # Read GeoTIFF
-   from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
-   data, geotransform, projection, nrows, ncols, nodata, extent, wkt = \
-       gdal_read_geotiff_file('input.tif')
+   # Read raster (GeoTIFF, ENVI, etc.)
+   from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
+   dataset = gdal_read_raster_file('input.tif')
+   data = dataset.data
+   geotransform = dataset.geotransform
 
-   # Write GeoTIFF
-   from pyearth.gis.gdal.write.raster.gdal_write_geotiff_file import gdal_write_geotiff_file
-   gdal_write_geotiff_file('output.tif', data, geotransform, projection)
+   # Write raster
+   from pyearth.gis.gdal.write.raster.gdal_write_raster_file import gdal_write_raster_file
+   gdal_write_raster_file('output.tif', data, geotransform=geotransform)
 
    # Clip raster
    from pyearth.toolbox.analysis.extract.clip_raster_by_polygon_file import (

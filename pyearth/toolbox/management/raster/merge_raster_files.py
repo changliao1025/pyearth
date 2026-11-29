@@ -52,7 +52,7 @@ osgeo.gdal.Warp : GDAL warping functionality
 osgeo.gdal.WarpOptions : Warp configuration options
 pyearth.gis.gdal.gdal_raster_format_support : Raster format detection and driver utilities
 pyearth.gis.gdal.read.raster.gdal_get_raster_extent : Extract raster spatial extent
-pyearth.gis.gdal.read.raster.gdal_read_geotiff_file : Read GeoTIFF metadata and data
+pyearth.gis.gdal.read.raster.gdal_read_raster_file : Read raster metadata and data
 
 References
 ----------
@@ -85,7 +85,7 @@ from pyearth.gis.gdal.gdal_raster_format_support import (
 )
 from pyearth.gis.gdal.gdal_to_numpy_datatype import gdal_to_numpy_datatype
 from pyearth.gis.gdal.read.raster.gdal_get_raster_extent import gdal_get_raster_extent
-from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
+from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
 
 
 def merge_raster_files(
@@ -181,7 +181,7 @@ def merge_raster_files(
 
     # Get extent and grid from mask
     dLon_min, dLon_max, dLat_min, dLat_max = gdal_get_raster_extent(sFilename_mask)
-    mask_meta = gdal_read_geotiff_file(sFilename_mask)
+    mask_meta = gdal_read_raster_file(sFilename_mask)
     pGeoTransform = mask_meta["geotransform"]
     pProjection_target = mask_meta["projection"]
     ncolumn = mask_meta["ncolumn"]

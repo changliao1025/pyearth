@@ -57,7 +57,7 @@ To use functions from pyearth, you need to import the package or the functions d
     import pyearth
 
     # Import specific GIS functions
-    from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
+    from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
     from pyearth.gis.geometry.calculate_distance_based_on_longitude_latitude import (
         calculate_distance_based_on_longitude_latitude
     )
@@ -69,16 +69,17 @@ To use functions from pyearth, you need to import the package or the functions d
 Quick Examples
 --------------
 
-Reading a GeoTIFF File
-~~~~~~~~~~~~~~~~~~~~~~
+Reading a Raster File
+~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
 
-    from pyearth.gis.gdal.read.raster.gdal_read_geotiff_file import gdal_read_geotiff_file
+    from pyearth.gis.gdal.read.raster.gdal_read_raster_file import gdal_read_raster_file
 
     # Read raster data
-    data, geotransform, projection, nrows, ncols, nodata_value, extent, pSRS_wkt = \
-        gdal_read_geotiff_file('path/to/file.tif')
+    dataset = gdal_read_raster_file('path/to/file.tif')
+    data = dataset.data
+    geotransform = dataset.geotransform
 
 Calculating Great Circle Distance
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
