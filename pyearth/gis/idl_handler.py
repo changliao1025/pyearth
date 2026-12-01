@@ -116,7 +116,11 @@ def calculate_signed_area_shoelace(coords: np.ndarray) -> float:
     return float(0.5 * np.sum(x * y_rolled - x_rolled * y))
 
 
-def _detect_id_crossing(coords: np.ndarray) -> tuple[bool, np.ndarray | None]:
+def _detect_id_crossing(
+    coords: np.ndarray,
+    idl_tolerance: float = IDL_TOLERANCE,
+    idl_offset: float = IDL_OFFSET,
+) -> tuple[bool, np.ndarray | None]:
     """Detect whether polygon coordinates cross the International Date Line.
 
     Distinguishes between actual IDL edge crossings and vertices that merely
@@ -153,11 +157,10 @@ def _detect_id_crossing(coords: np.ndarray) -> tuple[bool, np.ndarray | None]:
     lons = coords_updated[:, 0]
     lats = coords_updated[:, 1]
 
-    # Vertices on the IDL (exclude closure point to avoid double-counting)
-    idl_vertices = np.zeros_like(lons, dtype=bool)
-    idl_vertices[:-1] = np.abs(np.abs(lons[:-1]) - 180.0) < IDL_TOLERANCE
-    # Closure point matches first vertex (if first is on IDL, closure is too)
-    idl_vertices[-1] = idl_vertices[0]
+    is_closed = bool(np.allclose(coords_updated[0], coords_updated[-1]))
+
+    # Vertices on the IDL (±180° within tolerance)
+    idl_vertices = np.abs(np.abs(lons) - 180.0) < idl_tolerance
 
     # Hemisphere support from non-IDL vertices
     non_idl_lons = lons[~idl_vertices]
@@ -165,8 +168,8 @@ def _detect_id_crossing(coords: np.ndarray) -> tuple[bool, np.ndarray | None]:
     has_western = np.any((non_idl_lons < 0) & (non_idl_lons > -180.0))
     spans_both_hemispheres = has_eastern and has_western
 
-    idl_touch_positive = np.any(np.abs(lons[idl_vertices] - 180.0) < IDL_TOLERANCE)
-    idl_touch_negative = np.any(np.abs(lons[idl_vertices] + 180.0) < IDL_TOLERANCE)
+    idl_touch_positive = np.any(np.abs(lons[idl_vertices] - 180.0) < idl_tolerance)
+    idl_touch_negative = np.any(np.abs(lons[idl_vertices] + 180.0) < idl_tolerance)
     touches_both_idl_sides = idl_touch_positive and idl_touch_negative
 
     # A polygon enclosing either pole necessarily crosses the IDL
@@ -190,44 +193,41 @@ def _detect_id_crossing(coords: np.ndarray) -> tuple[bool, np.ndarray | None]:
         )
 
         def _nudge_idl_vertices_and_return_false() -> tuple[bool, np.ndarray]:
+            n_pts = len(coords_updated)
             for idx in np.where(idl_vertices)[0]:
-                if idx == 0:
-                    prev_idx = len(coords_updated) - 2
-                    next_idx = idx + 1
+                if is_closed and idx == 0:
+                    prev_idx = n_pts - 2
+                    next_idx = 1
+                elif is_closed and idx == n_pts - 1:
+                    prev_idx = idx - 1
+                    next_idx = 1
                 else:
-                    if idx == len(coords_updated) - 1:
-                        prev_idx = idx - 1
-                        next_idx = 0
-                    else:
-                        prev_idx = (idx - 1) % len(coords_updated)
-                        next_idx = (idx + 1) % len(coords_updated)
+                    prev_idx = (idx - 1) % n_pts
+                    next_idx = (idx + 1) % n_pts
                 prev_lon = coords_updated[prev_idx, 0]
                 next_lon = coords_updated[next_idx, 0]
 
                 neighbor_lons = []
-                if abs(abs(prev_lon) - 180.0) > IDL_TOLERANCE:
+                if abs(abs(prev_lon) - 180.0) >= idl_tolerance:
                     neighbor_lons.append(prev_lon)
-                if abs(abs(next_lon) - 180.0) > IDL_TOLERANCE:
+                if abs(abs(next_lon) - 180.0) >= idl_tolerance:
                     neighbor_lons.append(next_lon)
 
                 if neighbor_lons:
                     positive_n = sum(1 for lon in neighbor_lons if lon > 0)
                     if positive_n >= len(neighbor_lons) / 2:
-                        coords_updated[idx, 0] = 180.0 - IDL_OFFSET
+                        coords_updated[idx, 0] = 180.0 - idl_offset
                     else:
-                        coords_updated[idx, 0] = -180.0 + IDL_OFFSET
+                        coords_updated[idx, 0] = -180.0 + idl_offset
                 else:
                     if np.sum(lons > 0) >= np.sum(lons < 0):
-                        coords_updated[idx, 0] = 180.0 - IDL_OFFSET
+                        coords_updated[idx, 0] = 180.0 - idl_offset
                     else:
-                        coords_updated[idx, 0] = -180.0 + IDL_OFFSET
+                        coords_updated[idx, 0] = -180.0 + idl_offset
             return False, coords_updated
 
         if touches_both_idl_sides:
-            if spans_both_hemispheres:
-                return True, None
-            else:
-                return True, None
+            return True, None
 
         if idl_touch_negative and np.any(lons > 0):
             return True, None
@@ -390,7 +390,11 @@ def _close_ring_if_needed(coords: np.ndarray) -> np.ndarray:
     return coords
 
 
-def _split_international_date_line_polygon(aCoord_gcs: np.ndarray) -> list[np.ndarray]:
+def _split_international_date_line_polygon(
+    aCoord_gcs: np.ndarray,
+    idl_tolerance: float = IDL_TOLERANCE,
+    idl_offset: float = IDL_OFFSET,
+) -> list[np.ndarray]:
     """Split a polygon crossing the IDL into eastern and western sub-polygons."""
     from pyearth.gis.geometry.calculate_intersect_on_great_circle import (
         find_great_circle_intersection_with_meridian,
@@ -399,109 +403,144 @@ def _split_international_date_line_polygon(aCoord_gcs: np.ndarray) -> list[np.nd
     coords = np.array(aCoord_gcs, dtype=np.float64)
     if coords.ndim != 2 or coords.shape[1] != 2:
         raise ValueError("coords must be a 2D array with shape (n, 2)")
-    if coords.shape[0] < 4:
+    if coords.shape[0] < 3:
         raise ValueError("Polygon must have at least 3 unique vertices plus closure")
     if not np.allclose(coords[0], coords[-1]):
         coords = np.vstack([coords, coords[0]])
+    if coords.shape[0] < 4:
+        raise ValueError("Polygon must have at least 3 unique vertices plus closure")
     if np.any(coords[:, 0] < -180) or np.any(coords[:, 0] > 180):
         raise ValueError("Longitudes must be in [-180, 180]")
     if np.any(coords[:, 1] < -90) or np.any(coords[:, 1] > 90):
         raise ValueError("Latitudes must be in [-90, 90]")
     coords = _reverse_if_cw(coords)
-    lons = coords[:, 0]
-    lons_next = np.roll(lons, -1)
-    idl_vtx = np.abs(np.abs(lons) - 180.0) < IDL_TOLERANCE
-    eastward = ((lons > 0) & (lons_next < 0)) & ~idl_vtx & ~np.roll(idl_vtx, -1)
-    westward = ((lons < 0) & (lons_next > 0)) & ~idl_vtx & ~np.roll(idl_vtx, -1)
-    crossing_edge_indices = (
-        np.where(eastward)[0].tolist() + np.where(westward)[0].tolist()
-    )
-    if len(crossing_edge_indices) != 2:
-        non_idl = lons[~idl_vtx]
-        eastern_count = int(np.sum((non_idl > 0) & (non_idl < 180.0)))
-        western_count = int(np.sum((non_idl < 0) & (non_idl > -180.0)))
+    n_unique = len(coords) - 1
+    unique_coords = coords[:n_unique]
+    lons_u = unique_coords[:, 0]
+    idl_vtx = np.abs(np.abs(lons_u) - 180.0) < idl_tolerance
+    non_idl_lons = lons_u[~idl_vtx]
+    eastern_count = int(np.sum((non_idl_lons > 0) & (non_idl_lons < 180.0)))
+    western_count = int(np.sum((non_idl_lons < 0) & (non_idl_lons > -180.0)))
+
+    # If all non-IDL vertices lie in a single hemisphere (merely touching ±180°),
+    # nudge IDL vertices into that hemisphere without splitting.
+    if eastern_count == 0 or western_count == 0:
         coords_norm = coords.copy()
         if eastern_count >= western_count:
-            for i in range(len(coords_norm) - 1):
-                if abs(abs(coords_norm[i, 0]) - 180.0) < IDL_TOLERANCE:
-                    coords_norm[i, 0] = 180.0 - IDL_OFFSET
+            for i in range(n_unique):
+                if abs(abs(coords_norm[i, 0]) - 180.0) < idl_tolerance:
+                    coords_norm[i, 0] = 180.0 - idl_offset
             eastern = _close_ring_if_needed(
                 _ensure_valid_range(coords_norm[:-1].copy())
             )
             western = np.empty((0, 2), dtype=np.float64)
         else:
-            for i in range(len(coords_norm) - 1):
-                if abs(abs(coords_norm[i, 0]) - 180.0) < IDL_TOLERANCE:
-                    coords_norm[i, 0] = -180.0 + IDL_OFFSET
+            for i in range(n_unique):
+                if abs(abs(coords_norm[i, 0]) - 180.0) < idl_tolerance:
+                    coords_norm[i, 0] = -180.0 + idl_offset
             western = _close_ring_if_needed(
                 _ensure_valid_range(coords_norm[:-1].copy())
             )
             eastern = np.empty((0, 2), dtype=np.float64)
         return [eastern, western]
+
+    # Rotate ring so index 0 (and the closure vertex at n_unique) is guaranteed
+    # to be a non-IDL vertex. This avoids crossings straddling the ring seam.
+    start_idx = int(np.where(~idl_vtx)[0][0])
+    if start_idx > 0:
+        unique_coords = np.roll(unique_coords, -start_idx, axis=0)
+    coords = np.vstack([unique_coords, unique_coords[0]])
+
+    def _is_idl_lon(lon: float) -> bool:
+        return abs(abs(lon) - 180.0) < idl_tolerance
+
+    def _crosses_idl_pair(lon_a: float, lon_b: float) -> bool:
+        return ((lon_a > 0 and lon_b < 0) or (lon_a < 0 and lon_b > 0)) and (
+            abs(lon_a - lon_b) > 180.0
+        )
+
+    EASTERN_BOUNDARY = 180.0 - idl_offset
+    WESTERN_BOUNDARY = -180.0 + idl_offset
+
+    eastern_pts: list = []
+    western_pts: list = []
+
+    if float(coords[0, 0]) >= 0:
+        active, inactive = eastern_pts, western_pts
     else:
-        EASTERN_BOUNDARY = 180.0 - IDL_OFFSET
-        WESTERN_BOUNDARY = -180.0 + IDL_OFFSET
+        active, inactive = western_pts, eastern_pts
 
-        lat_map = {}
-        for edge_idx in crossing_edge_indices:
-            i_cur = edge_idx
-            i_nxt = (edge_idx + 1) % (len(coords) - 1)
-            lon_a, lat_a = float(coords[i_cur, 0]), float(coords[i_cur, 1])
-            lon_b, lat_b = float(coords[i_nxt, 0]), float(coords[i_nxt, 1])
-            if lon_a > 0:
-                _, lat_cross = find_great_circle_intersection_with_meridian(
-                    lon_a, lat_a, lon_b, lat_b, 180.0
-                )
-            else:
-                _, lat_cross = find_great_circle_intersection_with_meridian(
-                    lon_b, lat_b, lon_a, lat_a, 180.0
-                )
-            lat_map[edge_idx] = lat_cross
+    def _boundary_for(coords_list):
+        return EASTERN_BOUNDARY if coords_list is eastern_pts else WESTERN_BOUNDARY
 
-        eastern_pts: list = []
-        western_pts: list = []
+    active.append([float(coords[0, 0]), float(coords[0, 1])])
 
-        first_lon = float(coords[0, 0])
-        if first_lon >= 0:
-            active, inactive = eastern_pts, western_pts
-        else:
-            active, inactive = western_pts, eastern_pts
+    i = 0
+    while i < n_unique:
+        j = i + 1
+        lon_i, lat_i = float(coords[i, 0]), float(coords[i, 1])
+        lon_j, lat_j = float(coords[j, 0]), float(coords[j, 1])
 
-        def _boundary_for(coords_list):
-            return EASTERN_BOUNDARY if coords_list is eastern_pts else WESTERN_BOUNDARY
-
-        def _snap_append(lst, lon, lat):
-            if abs(abs(lon) - 180.0) < IDL_TOLERANCE:
-                lon = _boundary_for(lst)
-            lst.append([lon, lat])
-
-        _snap_append(active, float(coords[0, 0]), float(coords[0, 1]))
-
-        for i in range(len(coords) - 1):
-            if i in lat_map:
-                lat_cross = lat_map[i]
+        if not _is_idl_lon(lon_j):
+            if _crosses_idl_pair(lon_i, lon_j):
+                if (
+                    abs(abs(lat_i) - 90.0) < 1e-9
+                    and abs(abs(lat_j) - 90.0) < 1e-9
+                    and lat_i * lat_j > 0
+                ):
+                    lat_cross = 90.0 if lat_i > 0 else -90.0
+                elif lon_i > 0:
+                    _, lat_cross = find_great_circle_intersection_with_meridian(
+                        lon_i, lat_i, lon_j, lat_j, 180.0
+                    )
+                else:
+                    _, lat_cross = find_great_circle_intersection_with_meridian(
+                        lon_j, lat_j, lon_i, lat_i, 180.0
+                    )
                 active.append([_boundary_for(active), lat_cross])
                 active, inactive = inactive, active
                 active.append([_boundary_for(active), lat_cross])
 
-            next_idx = i + 1
-            _snap_append(active, float(coords[next_idx, 0]), float(coords[next_idx, 1]))
+            active.append([lon_j, lat_j])
+            i = j
+        else:
+            # Collect contiguous vertex/vertices sitting directly on ±180°
+            k = j
+            while k < n_unique and _is_idl_lon(float(coords[k, 0])):
+                k += 1
+            lon_k, lat_k = float(coords[k, 0]), float(coords[k, 1])
 
-        eastern_arr = (
-            _close_ring_if_needed(_ensure_valid_range(np.array(eastern_pts)))
-            if eastern_pts
-            else np.empty((0, 2), dtype=np.float64)
-        )
-        western_arr = (
-            _close_ring_if_needed(_ensure_valid_range(np.array(western_pts)))
-            if western_pts
-            else np.empty((0, 2), dtype=np.float64)
-        )
-        if eastern_arr.size:
-            eastern_arr = _reverse_if_cw(eastern_arr)
-        if western_arr.size:
-            western_arr = _reverse_if_cw(western_arr)
-        return [eastern_arr, western_arr]
+            if _crosses_idl_pair(lon_i, lon_k):
+                # Crossing through a vertex or meridian segment on ±180°:
+                # only the entry vertex (j) belongs to the outgoing hemisphere
+                # and only the exit vertex (k - 1) belongs to the incoming
+                # hemisphere, avoiding folded zero-width spikes along ±180°.
+                active.append([_boundary_for(active), float(coords[j, 1])])
+                active, inactive = inactive, active
+                active.append([_boundary_for(active), float(coords[k - 1, 1])])
+            else:
+                # Merely touching ±180° and returning to the same hemisphere
+                for idx_idl in range(j, k):
+                    active.append([_boundary_for(active), float(coords[idx_idl, 1])])
+
+            active.append([lon_k, lat_k])
+            i = k
+
+    eastern_arr = (
+        _close_ring_if_needed(_ensure_valid_range(np.array(eastern_pts)))
+        if eastern_pts
+        else np.empty((0, 2), dtype=np.float64)
+    )
+    western_arr = (
+        _close_ring_if_needed(_ensure_valid_range(np.array(western_pts)))
+        if western_pts
+        else np.empty((0, 2), dtype=np.float64)
+    )
+    if eastern_arr.size:
+        eastern_arr = _reverse_if_cw(eastern_arr)
+    if western_arr.size:
+        western_arr = _reverse_if_cw(western_arr)
+    return [eastern_arr, western_arr]
 
 
 def _convert_to_unwrapped_polygon(geometry_in: ogr.Geometry) -> ogr.Geometry | None:
@@ -613,10 +652,18 @@ class IdlHandler:
         """Detect whether a polygon or OGR geometry crosses the IDL."""
         if isinstance(coords, ogr.Geometry):
             coords = self._extract_coords(coords)
-        crosses, adjusted = _detect_id_crossing(coords)
+        crosses, adjusted = _detect_id_crossing(
+            coords,
+            idl_tolerance=self.idl_tolerance,
+            idl_offset=self.idl_offset,
+        )
         result = IdlResult(crosses_idl=crosses, adjusted_coords=adjusted)
         if crosses and self.strategy == IdlStrategy.SPLIT:
-            result.sub_polygons = _split_international_date_line_polygon(coords)
+            result.sub_polygons = _split_international_date_line_polygon(
+                coords,
+                idl_tolerance=self.idl_tolerance,
+                idl_offset=self.idl_offset,
+            )
         return result
 
     def fix(self, ogr_geom: ogr.Geometry) -> list[ogr.Geometry]:
@@ -627,7 +674,11 @@ class IdlHandler:
             coords = self._extract_coords(ogr_geom)
         except (ValueError, AttributeError):
             return [ogr_geom]
-        crosses, _ = _detect_id_crossing(coords)
+        crosses, _ = _detect_id_crossing(
+            coords,
+            idl_tolerance=self.idl_tolerance,
+            idl_offset=self.idl_offset,
+        )
         if not crosses:
             return [ogr_geom]
         if self.strategy == IdlStrategy.DROP:
@@ -638,10 +689,14 @@ class IdlHandler:
         except Exception:
             srs = None
         if self.strategy == IdlStrategy.SPLIT:
-            sub_polys = _split_international_date_line_polygon(coords)
+            sub_polys = _split_international_date_line_polygon(
+                coords,
+                idl_tolerance=self.idl_tolerance,
+                idl_offset=self.idl_offset,
+            )
             results = []
             for sp in sub_polys:
-                if sp.size > 0 and len(sp) >= 3:
+                if sp.size > 0 and len(sp) >= 4:
                     results.append(self._coords_to_ogr(sp, srs))
             return results
         if self.strategy == IdlStrategy.WRAP_TO_360:
