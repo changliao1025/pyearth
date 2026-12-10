@@ -1,5 +1,7 @@
 ### PyEarth
 
+<img src="figures/pyearth_logo.svg" alt="PyEarth Logo" width="160"  align="right">
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.6109987.svg)](https://doi.org/10.5281/zenodo.6109987)
 [![License](https://img.shields.io/badge/license-BSD%203--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
 
