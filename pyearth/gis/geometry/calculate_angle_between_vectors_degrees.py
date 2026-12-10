@@ -2,6 +2,16 @@
 
 import numpy as np
 
+try:
+    from pyearth.gis.geometry.kernel import (
+        calculate_angle_between_vectors_coordinates as _kernel_calculate_angle_between_vectors_coordinates,
+    )
+
+    _HAS_CYTHON = True
+except ImportError:
+    _kernel_calculate_angle_between_vectors_coordinates = None
+    _HAS_CYTHON = False
+
 __all__ = ["calculate_angle_between_vectors_degrees"]
 
 
@@ -25,6 +35,21 @@ def calculate_angle_between_vectors_degrees(
     """
     v1 = np.asarray(vector1, dtype=float)
     v2 = np.asarray(vector2, dtype=float)
+
+    if _HAS_CYTHON and v1.ndim == 1 and v2.ndim == 1 and v1.size == 3 and v2.size == 3:
+        try:
+            return float(
+                _kernel_calculate_angle_between_vectors_coordinates(
+                    float(v1[0]),
+                    float(v1[1]),
+                    float(v1[2]),
+                    float(v2[0]),
+                    float(v2[1]),
+                    float(v2[2]),
+                )
+            )
+        except ValueError:
+            return 0.0
 
     norm1 = np.linalg.norm(v1)
     norm2 = np.linalg.norm(v2)

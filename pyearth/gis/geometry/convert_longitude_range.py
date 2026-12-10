@@ -85,6 +85,16 @@ from typing import Sequence, Union, overload
 
 import numpy as np
 
+try:
+    from pyearth.gis.geometry.kernel import (
+        convert_360_to_180 as _kernel_convert_360_to_180,
+    )
+
+    _HAS_CYTHON = True
+except ImportError:
+    _kernel_convert_360_to_180 = None
+    _HAS_CYTHON = False
+
 __all__ = [
     "convert_360_to_180",
     "convert_180_to_360",
@@ -255,6 +265,8 @@ def convert_360_to_180(
            http://www.idlcoyote.com/map_tips/lonconvert.html
     """
     if isinstance(longitude_degree_in, (int, float)):
+        if _HAS_CYTHON:
+            return float(_kernel_convert_360_to_180(float(longitude_degree_in)))
         return float(((longitude_degree_in + 180.0) % 360.0) - 180.0)
     longitude_array = np.asarray(longitude_degree_in)
     return ((longitude_array + 180.0) % 360.0) - 180.0

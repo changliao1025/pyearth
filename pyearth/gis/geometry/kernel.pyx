@@ -238,10 +238,8 @@ def calculate_distance_to_plane(double dLongitude_degree1_in, double dLatitude_d
     cdef double x1, y1, z1
     cdef double x2, y2, z2
     cdef double x3, y3, z3
-    cdef double v1_x, v1_y, v1_z
-    cdef double v2_x, v2_y, v2_z
     cdef double normal_x, normal_y, normal_z
-    cdef double A, B, C, D
+    cdef double norm_mag
     cdef double distance
 
     # Convert the three points to 3D coordinates
@@ -249,33 +247,18 @@ def calculate_distance_to_plane(double dLongitude_degree1_in, double dLatitude_d
     x2, y2, z2 = convert_longitude_latitude_to_sphere_3d(dLongitude_degree2_in, dLatitude_degree2_in)
     x3, y3, z3 = convert_longitude_latitude_to_sphere_3d(dLongitude_degree3_in, dLatitude_degree3_in)
 
-    # Calculate two vectors on the plane
-    v1_x = x2 - x1
-    v1_y = y2 - y1
-    v1_z = z2 - z1
+    # Great-circle plane through origin, p1, and p3 has normal n = p1 x p3
+    normal_x = y1 * z3 - z1 * y3
+    normal_y = z1 * x3 - x1 * z3
+    normal_z = x1 * y3 - y1 * x3
 
-    v2_x = x3 - x1
-    v2_y = y3 - y1
-    v2_z = z3 - z1
-
-    # Compute the normal vector using the cross product
-    normal_x = v1_y * v2_z - v1_z * v2_y
-    normal_y = v1_z * v2_x - v1_x * v2_z
-    normal_z = v1_x * v2_y - v1_y * v2_x
-
-    # Check if the normal vector is zero (points are collinear)
-    if abs(normal_x) < 1e-10 and abs(normal_y) < 1e-10 and abs(normal_z) < 1e-10:
-        # Collinear points: return zero, but warn user in documentation
+    norm_mag = sqrt(normal_x * normal_x + normal_y * normal_y + normal_z * normal_z)
+    if norm_mag < 1e-12:
+        # Collinear or antipodal points 1 and 3 do not define a unique great-circle plane
         return 0.0
 
-    # Calculate the plane equation coefficients (A, B, C, D)
-    A = normal_x
-    B = normal_y
-    C = normal_z
-    D = -(A * x1 + B * y1 + C * z1)
-
-    # Calculate the distance of the second point to the plane
-    distance = abs(A * x2 + B * y2 + C * z2 + D) / sqrt(A**2 + B**2 + C**2)
+    # Distance to plane through origin: |n . p2| / ||n||
+    distance = abs(normal_x * x2 + normal_y * y2 + normal_z * z2) / norm_mag
 
     return distance
 
@@ -290,8 +273,4 @@ cpdef convert_360_to_180(double dLongitude_in):
     Returns:
         [type]: [description]
     """
-    cdef int a
-    cdef double dLongitude_out
-    a = int(dLongitude_in /180.0)
-    dLongitude_out = dLongitude_in - a * 360.0
-    return dLongitude_out
+    return ((dLongitude_in + 180.0) % 360.0) - 180.0

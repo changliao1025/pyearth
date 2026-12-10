@@ -16,6 +16,9 @@ from pyearth.gis.geometry.calculate_angle_between_point import (
 from pyearth.gis.geometry.calculate_angle_between_vectors_degrees import (
     calculate_angle_between_vectors_degrees,
 )
+from pyearth.gis.geometry.calculate_distance_to_plane import (
+    calculate_distance_to_plane,
+)
 from pyearth.gis.geometry.calculate_intersect_on_great_circle import (
     calculate_intersect_on_great_circle,
 )
@@ -28,14 +31,6 @@ from pyearth.toolbox.mesh.algorithm.find_minimal_enclosing_polygon import (
 from pyearth.toolbox.mesh.algorithm.split_by_length import split_line_by_length
 from pyearth.toolbox.mesh.circle import pycircle
 from pyearth.toolbox.mesh.point import pypoint
-
-try:
-    from pyearth.gis.geometry.kernel import calculate_distance_to_plane
-except ImportError:
-    from pyearth.gis.geometry.calculate_distance_to_plane import (
-        calculate_distance_to_plane,
-    )
-
 
 # Constants for geometric calculations
 ANGLE_THRESHOLD_COLLINEAR = (
