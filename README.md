@@ -142,7 +142,7 @@ A portion of this research was performed using `Earth System Numerical Simulatio
 
 Copyright © 2022, Battelle Memorial Institute.
 Copyright © 2026, Institute of Atmospheric Physics, Chinese Academy of Sciences (IAP).
-Licensed under the **BSD 3-Clause License** — see [LICENSE.md](https://github.com/changliao1025/pyearth/blob/main/LICENSE.md) for the full terms and conditions.
+Licensed under the **BSD 3-Clause License** — see [LICENSE.md](https://github.com/changliao1025/pyearth/blob/main/LICENSE.md) for the full terms and conditions. For the 2022 DOE/PNNL-sponsored work, see also [disclaimer.md](https://github.com/changliao1025/pyearth/blob/main/disclaimer.md).
 
 **Disclaimer:**
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
