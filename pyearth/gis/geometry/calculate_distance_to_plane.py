@@ -10,6 +10,16 @@ from pyearth.gis.location.convert_between_longitude_latitude_and_sphere_3d impor
 )
 from pyearth.system.define_global_variables import earth_radius
 
+try:
+    from pyearth.gis.geometry.kernel import (
+        calculate_distance_to_plane as _kernel_calculate_distance_to_plane,
+    )
+
+    _HAS_CYTHON = True
+except ImportError:
+    _kernel_calculate_distance_to_plane = None
+    _HAS_CYTHON = False
+
 __all__ = ["calculate_distance_to_plane"]
 
 
@@ -53,6 +63,28 @@ def calculate_distance_to_plane(
     float
         Perpendicular distance from point 2 to the plane through (0,0,0), point 1, and point 3.
     """
+    if _HAS_CYTHON:
+        if iFlag_radian:
+            dLongitude1_in = math.degrees(dLongitude1_in)
+            dLatitude1_in = math.degrees(dLatitude1_in)
+            dLongitude2_in = math.degrees(dLongitude2_in)
+            dLatitude2_in = math.degrees(dLatitude2_in)
+            dLongitude3_in = math.degrees(dLongitude3_in)
+            dLatitude3_in = math.degrees(dLatitude3_in)
+        dist_unit = float(
+            _kernel_calculate_distance_to_plane(
+                dLongitude1_in,
+                dLatitude1_in,
+                dLongitude2_in,
+                dLatitude2_in,
+                dLongitude3_in,
+                dLatitude3_in,
+            )
+        )
+        if radius is not None:
+            return float(dist_unit * radius)
+        return dist_unit
+
     if iFlag_radian:
         lon1_rad, lat1_rad = dLongitude1_in, dLatitude1_in
         lon2_rad, lat2_rad = dLongitude2_in, dLatitude2_in

@@ -1,5 +1,7 @@
 """Calculate angle between points on a sphere."""
 
+import math
+
 import numpy as np
 
 from pyearth.gis.geometry.calculate_angle_between_vectors_degrees import (
@@ -8,6 +10,16 @@ from pyearth.gis.geometry.calculate_angle_between_vectors_degrees import (
 from pyearth.gis.location.convert_between_longitude_latitude_and_sphere_3d import (
     convert_longitude_latitude_to_sphere_3d,
 )
+
+try:
+    from pyearth.gis.geometry.kernel import (
+        calculate_angle_between_point as _kernel_calculate_angle_between_point,
+    )
+
+    _HAS_CYTHON = True
+except ImportError:
+    _kernel_calculate_angle_between_point = None
+    _HAS_CYTHON = False
 
 __all__ = [
     "calculate_angle_between_point",
@@ -50,6 +62,25 @@ def calculate_angle_between_point(
     float
         The angle in degrees [0, 180] between the vectors from the middle point.
     """
+    if _HAS_CYTHON:
+        if iFlag_radian:
+            dLongitude1_in = math.degrees(dLongitude1_in)
+            dLatitude1_in = math.degrees(dLatitude1_in)
+            dLongitude2_in = math.degrees(dLongitude2_in)
+            dLatitude2_in = math.degrees(dLatitude2_in)
+            dLongitude3_in = math.degrees(dLongitude3_in)
+            dLatitude3_in = math.degrees(dLatitude3_in)
+        return float(
+            _kernel_calculate_angle_between_point(
+                dLongitude1_in,
+                dLatitude1_in,
+                dLongitude2_in,
+                dLatitude2_in,
+                dLongitude3_in,
+                dLatitude3_in,
+            )
+        )
+
     a3 = convert_longitude_latitude_to_sphere_3d(
         dLongitude1_in, dLatitude1_in, iFlag_radian=iFlag_radian
     )

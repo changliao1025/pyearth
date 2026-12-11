@@ -4,6 +4,16 @@ from typing import Tuple, Union
 
 import numpy as np
 
+try:
+    from pyearth.gis.location.kernel import (
+        convert_longitude_latitude_to_sphere_3d as _kernel_convert_longitude_latitude_to_sphere_3d,
+    )
+
+    _HAS_CYTHON = True
+except ImportError:
+    _kernel_convert_longitude_latitude_to_sphere_3d = None
+    _HAS_CYTHON = False
+
 __all__ = [
     "convert_longitude_latitude_to_sphere_3d",
     "convert_sphere_3d_to_longitude_latitude",
@@ -49,6 +59,19 @@ def convert_longitude_latitude_to_sphere_3d(
     """
     if radius <= 0:
         raise ValueError(f"Sphere radius must be positive. Got {radius}")
+
+    if (
+        _HAS_CYTHON
+        and not iFlag_radian
+        and isinstance(dLongitude_in, (int, float, np.number))
+        and not isinstance(dLongitude_in, bool)
+        and isinstance(dLatitude_in, (int, float, np.number))
+        and not isinstance(dLatitude_in, bool)
+    ):
+        xyz = _kernel_convert_longitude_latitude_to_sphere_3d(
+            float(dLongitude_in), float(dLatitude_in)
+        )
+        return xyz if radius == 1.0 else xyz * float(radius)
 
     try:
         lon_arr = np.asarray(dLongitude_in, dtype=float)

@@ -6,6 +6,16 @@ import numpy as np
 
 from pyearth.system.define_global_variables import earth_radius
 
+try:
+    from pyearth.gis.geometry.kernel import (
+        calculate_distance_based_on_longitude_latitude as _kernel_calculate_distance_based_on_longitude_latitude,
+    )
+
+    _HAS_CYTHON = True
+except ImportError:
+    _kernel_calculate_distance_based_on_longitude_latitude = None
+    _HAS_CYTHON = False
+
 __all__ = [
     "calculate_distance_based_on_longitude_latitude",
 ]
@@ -45,12 +55,22 @@ def calculate_distance_based_on_longitude_latitude(
     float or np.ndarray
         Great circle distances in meters (or in radians if bUnits_are_radians=True).
     """
+    units_radians = iFlag_radian if iFlag_radian is not None else bUnits_are_radians
+    rad_val = radius if radius is not None else dRadius_in
+
+    if _HAS_CYTHON and not units_radians and rad_val is None:
+        return _kernel_calculate_distance_based_on_longitude_latitude(
+            aLongitude_from,
+            aLatitude_from,
+            aLongitude_to,
+            aLatitude_to,
+            False,
+        )
+
     lon_from = np.asarray(aLongitude_from)
     lat_from = np.asarray(aLatitude_from)
     lon_to = np.asarray(aLongitude_to)
     lat_to = np.asarray(aLatitude_to)
-
-    units_radians = iFlag_radian if iFlag_radian is not None else bUnits_are_radians
 
     if not units_radians:
         lon1 = np.radians(lon_from)
@@ -72,7 +92,6 @@ def calculate_distance_based_on_longitude_latitude(
     if units_radians:
         return float(c) if c.ndim == 0 else c
 
-    rad_val = radius if radius is not None else dRadius_in
     eff_radius = float(rad_val) if rad_val is not None else float(earth_radius)
     d = c * eff_radius
     return float(d) if d.ndim == 0 else d
