@@ -546,6 +546,7 @@ def convert_vector_format(
     pLayer_in.ResetReading()
     pFeature_in = pLayer_in.GetNextFeature()
     nProcessed = 0
+    next_pct = 10
 
     while pFeature_in:
         pGeometry = pFeature_in.GetGeometryRef()
@@ -577,8 +578,15 @@ def convert_vector_format(
         pFeature_out = None
 
         nProcessed += 1
-        if nProcessed % 1000 == 0:
-            logger.info(f"Processed {nProcessed}/{nFeature_count} features")
+        if nFeature_count >= 1000:
+            pct = (nProcessed * 100) // nFeature_count
+            if pct >= next_pct:
+                logger.info(
+                    f"Processed {nProcessed}/{nFeature_count} features ({next_pct}%)"
+                )
+                next_pct = (pct // 10 + 1) * 10
+        elif nFeature_count <= 0 and nProcessed % 10000 == 0:
+            logger.info(f"Processed {nProcessed} features")
 
         pFeature_in = pLayer_in.GetNextFeature()
 
